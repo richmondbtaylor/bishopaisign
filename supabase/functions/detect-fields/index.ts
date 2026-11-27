@@ -1,3 +1,4 @@
+import { getTier, atLeast } from "../_shared/entitlements.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3.25.76";
@@ -84,6 +85,9 @@ Deno.serve(async (req) => {
     const { data: document } = await admin.from("documents").select("id, sender_id, file_path").eq("id", parsedBody.data.documentId).single();
     if (!document) return json({ error: "Document not found." }, 404);
     if (document.sender_id !== authData.user.id) return json({ error: "Forbidden" }, 403);
+    if (!atLeast((await getTier(admin, authData.user.id)).tier, "pro")) {
+      return json({ error: "AI features are available on the Pro and Business plans.", upgrade_required: true }, 402);
+    }
     if (!document.file_path) return json({ error: "Upload a PDF first." }, 400);
     const { data: pdf, error: downloadError } = await admin.storage.from("documents").download(document.file_path);
     if (downloadError || !pdf) return json({ error: "The PDF could not be opened." }, 400);

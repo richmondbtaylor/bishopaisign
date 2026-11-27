@@ -1,3 +1,4 @@
+import { useSubscription } from "@/hooks/useSubscription";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Document, Page, pdfjs } from "react-pdf";
@@ -62,6 +63,13 @@ const DocumentEditor = () => {
   const isNew = !id || id === "new";
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { isPro, loading: planLoading } = useSubscription();
+  const requirePro = () => {
+    if (planLoading || isPro) return true;
+    toast({ title: "Pro feature", description: "AI tools are available on the Pro and Business plans." });
+    navigate("/billing");
+    return false;
+  };
   const { toast } = useToast();
 
   const [title, setTitle] = useState("Untitled Document");
@@ -484,6 +492,7 @@ const DocumentEditor = () => {
   };
 
   const analyzeDocument = async () => {
+    if (!requirePro()) return;
     setAnalyzing(true);
     try {
       const docId = await persist();
@@ -505,6 +514,7 @@ const DocumentEditor = () => {
   };
 
   const autoPlaceFields = async () => {
+    if (!requirePro()) return;
     setDetecting(true);
     try {
       const docId = await persist();

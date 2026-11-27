@@ -1,3 +1,4 @@
+import { getTier } from "../_shared/entitlements.ts";
 // Bulk send: creates a document per CSV row from a template, copies template
 // fields, inserts signers, and enqueues invite emails via send-sign-request.
 // Business plan only.
@@ -36,16 +37,8 @@ Deno.serve(async (req) => {
     }
 
     // Business plan gate
-    const { data: sub } = await admin
-      .from("subscriptions")
-      .select("plan, status")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    const plan = sub?.plan as string | undefined;
-    const active = sub && ["active", "trialing", "past_due"].includes(sub.status as string);
-    if (!active || plan !== "business") {
+    const { tier } = await getTier(admin, user.id);
+    if (tier !== "business") {
       return new Response(JSON.stringify({ error: "upgrade_required", plan: "business" }), {
         status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

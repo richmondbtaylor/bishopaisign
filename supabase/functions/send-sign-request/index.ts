@@ -1,3 +1,4 @@
+import { getTier, atLeast } from "../_shared/entitlements.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const corsHeaders = {
@@ -38,17 +39,10 @@ Deno.serve(async (req) => {
 
     // Enforce Free tier limit: 5 sent documents per calendar month.
     // Skip if this document has already been sent before (resend / reminder path).
+    const { tier: senderTier } = await getTier(supabase, doc.sender_id);
     const isFreshSend = doc.status === "draft" || !doc.status;
     if (isFreshSend) {
-      const { data: sub } = await supabase
-        .from("subscriptions")
-        .select("plan, status, current_period_end")
-        .eq("user_id", doc.sender_id)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      const activeStatuses = ["active", "trialing", "past_due"];
-      const hasPaid = sub && activeStatuses.includes(sub.status) && (sub.plan === "pro" || sub.plan === "business");
+      const hasPaid = atLeast(senderTier, "pro");
       if (!hasPaid) {
         const monthStart = new Date();
         monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
@@ -153,7 +147,7 @@ Deno.serve(async (req) => {
         .eq("signer_id", signer.id)
         .is("sent_at", null)
         .limit(1);
-      if (!existing?.length) {
+      if (!existing?.length && atLeast(senderTier, "pro")) {
         const now = Date.now();
         const schedule = [
           { attempt: 1, days: 2 },

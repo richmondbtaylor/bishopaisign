@@ -29,8 +29,7 @@ type Row = { name: string; email: string; valid: boolean };
 
 const Templates = () => {
   const { user } = useAuth();
-  const { plan, isActive } = useSubscription();
-  const isBusiness = isActive && plan === "business";
+  const { isBusiness } = useSubscription();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [templates, setTemplates] = useState<Template[]>([]);

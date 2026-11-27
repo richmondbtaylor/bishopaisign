@@ -1,3 +1,4 @@
+import { useSubscription } from "@/hooks/useSubscription";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,6 +20,7 @@ const publicOrigin = () =>
 
 const Team = () => {
   const { user } = useAuth();
+  const { isBusiness, loading: planLoading } = useSubscription();
   const { toast } = useToast();
   const [params, setParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
@@ -153,6 +155,22 @@ const Team = () => {
     setBusy(false);
     toast({ title: "Shared with workspace", description: "Your templates and documents are visible to teammates." });
   };
+
+  if (!planLoading && !loading && !isBusiness && !orgId && myInvites.length === 0) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-6">
+        <div className="max-w-md text-center space-y-4 border border-border rounded-2xl bg-card p-8">
+          <Users className="w-8 h-8 mx-auto text-primary" />
+          <h1 className="font-heading text-2xl font-bold">Teams are a Business feature</h1>
+          <p className="text-muted-foreground">Upgrade to Business to create a workspace, invite teammates, and share templates.</p>
+          <div className="flex gap-2 justify-center">
+            <Button asChild variant="outline"><Link to="/dashboard">Back</Link></Button>
+            <Button asChild><Link to="/billing">See plans</Link></Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
