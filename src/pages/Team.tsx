@@ -98,18 +98,12 @@ const Team = () => {
   const createWorkspace = async () => {
     if (!user || !newWorkspace.trim()) return;
     setBusy(true);
-    const { data: org, error } = await supabase
-      .from("organizations")
-      .insert({ name: newWorkspace.trim() })
-      .select("id")
-      .single();
-    if (error || !org) {
+    const { data: newOrgId, error } = await supabase.rpc("create_organization", { _name: newWorkspace.trim() });
+    if (error || !newOrgId) {
       setBusy(false);
       toast({ title: "Could not create workspace", description: error?.message, variant: "destructive" });
       return;
     }
-    await supabase.from("organization_members").insert({ organization_id: org.id, user_id: user.id, role: "admin" });
-    await supabase.from("profiles").update({ organization_id: org.id }).eq("user_id", user.id);
     setBusy(false);
     setNewWorkspace("");
     toast({ title: "Workspace created", description: "Invite teammates to share templates and documents." });

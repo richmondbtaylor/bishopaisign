@@ -1092,6 +1092,7 @@ export type Database = {
     }
     Functions: {
       accept_org_invitation: { Args: { _token: string }; Returns: string }
+      create_organization: { Args: { _name: string }; Returns: string }
       delete_email: {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
